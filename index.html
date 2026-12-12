@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#06080f">
+<title>Голосовое интервью</title>
+<style>
+  :root{
+    --bg:#06080f; --panel:#0e1322; --line:#1f2740; --text:#eef1f8; --muted:#97a0b8;
+    --gold:#f2c46d; --gold2:#ffdf9e; --cyan:#7fd3ff; --red:#ff6b6b; --ok:#6fe3a5;
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  body{min-height:100vh;min-height:100dvh;
+    background:radial-gradient(120% 80% at 50% 0%,#141c36 0%,#06080f 60%) fixed}
+  .wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 28px)}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:34px}
+  .brand{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .count{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dots{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 14px}
+  .dot{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--line);background:transparent;padding:0;
+    color:var(--muted);font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .dot.done{background:var(--gold);border-color:var(--gold);color:#2a1d00}
+  .dot.cur{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(127,211,255,.2);color:var(--text)}
+  h1{font-size:28px;line-height:1.2;margin:8px 0 14px;font-weight:700}
+  h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 8px;font-weight:600}
+  p{font-size:17px;line-height:1.5;margin:0 0 14px}
+  .muted{color:var(--muted)}
+  .card{background:rgba(14,19,34,.85);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 6px;margin:0 0 14px}
+  .who{font-size:13px;color:var(--muted);margin-bottom:8px}
+  ul.how{padding-left:20px;margin:0 0 12px}
+  ul.how li{font-size:16px;line-height:1.45;margin-bottom:8px}
+  .q-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 6px}
+  .q-label{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+  .tts{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+  .q-text{font-size:21px;line-height:1.32;font-weight:600;margin:0 0 10px}
+  .q-hint{font-size:14.5px;line-height:1.42;color:var(--muted);margin:0 0 4px}
+  button{font:inherit;color:inherit}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:14px;
+    border:1px solid var(--line);background:#121a30;font-size:16px;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231800;border:none;font-weight:700}
+  .btn.ghost{background:transparent}
+  .btn.small{min-height:40px;font-size:14px;padding:0 12px;border-radius:12px}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row.spread{justify-content:space-between}
+  .full{width:100%}
+  .stage{position:relative;height:210px;margin:0 0 4px;display:flex;align-items:center;justify-content:center}
+  canvas#rings{position:absolute;inset:0;width:100%;height:100%}
+  .rec{position:relative;z-index:2;width:118px;height:118px;border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 50% 35%,#ffe7b0,#f2c46d 60%,#c8952f);color:#2a1d00;
+    font-size:16px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    box-shadow:0 10px 40px rgba(242,196,109,.25)}
+  .rec .ico{width:26px;height:26px;border-radius:50%;background:#b3261e}
+  .rec.on{background:radial-gradient(circle at 50% 35%,#ffb3a8,#ff6b6b 60%,#b3261e);color:#2b0000}
+  .rec.on .ico{border-radius:6px;background:#2b0000;width:24px;height:24px}
+  .timer{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;z-index:2}
+  .takes{margin:6px 0 10px}
+  .take{display:flex;align-items:center;gap:10px;background:#0c1120;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+  .take audio{flex:1;min-width:0;height:40px}
+  .take .n{font-size:13px;color:var(--muted);white-space:nowrap}
+  .take .del{background:none;border:none;color:var(--muted);font-size:20px;padding:6px 8px;cursor:pointer}
+  textarea{width:100%;min-height:96px;border-radius:14px;border:1px solid var(--line);background:#0a0f1c;color:var(--text);
+    font:inherit;font-size:16px;line-height:1.45;padding:12px;resize:vertical}
+  details{margin:8px 0 14px}
+  summary{cursor:pointer;color:var(--muted);font-size:15px;padding:6px 0}
+  .nav{position:sticky;bottom:0;padding:16px 0 calc(env(safe-area-inset-bottom,0px) + 6px);margin-top:8px;
+    background:linear-gradient(180deg,rgba(6,8,15,0),rgba(6,8,15,.97) 26%)}
+  .note{font-size:14px;line-height:1.45;color:var(--muted);margin:8px 0}
+  .warn{border:1px solid rgba(255,107,107,.45);background:rgba(255,107,107,.08);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;margin:10px 0}
+  .okbox{border:1px solid rgba(111,227,165,.45);background:rgba(111,227,165,.08);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;margin:10px 0}
+  .stat{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0}
+  .list{margin:6px 0 14px;padding:0;list-style:none}
+  .list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .list li span:last-child{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .meter{height:8px;border-radius:8px;background:#0a0f1c;border:1px solid var(--line);overflow:hidden;margin:10px 0}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold));transition:width .08s}
+  .hidden{display:none!important}
+  .nav.static{position:static;background:none;padding-top:6px}
+  @media (min-width:700px){ .q-text{font-size:26px} h1{font-size:32px} }
+  @media (prefers-reduced-motion:reduce){ .btn:active{transform:none} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+"use strict";
+/* Вопросы лежат в base64, чтобы текст не читался поисковиками из открытого репозитория. */
+const ROUNDS_B64 = "eyIxIjp7InJvdW5kIjoiMSIsInRpdGxlIjoi0JrRgNGD0LMgMSDQuNC3IDIiLCJmaWxlX3ByZWZpeCI6IlJlem9uYW5zeV9GZWRvcl9SMSIsImZyb21fYWxleCI6ItCk0LXQtNGPLCDQv9GA0LjQstC10YIhINCt0YLQviDQodCw0YjQsC4g0KXQvtGH0YMsINGH0YLQvtCx0YsgwqvQoNC10LfQvtC90LDQvdGB0YvCuyDRgdC00LLQuNC90YPQu9C40YHRjCDRgSDQvNC10YHRgtCwLCDQuCDQtNC70Y8g0L3QsNGH0LDQu9CwINC/0L7Qv9GA0L7RgdC40Lsg0JjQmC3Qv9C+0LzQvtGJ0L3QuNC60LAg0L/QvtC80L7Rh9GMINC80L3QtSDQstGB0ZEg0YDQsNC30LvQvtC20LjRgtGMINC/0L4g0L/QvtC70L7Rh9C60LDQvC4g0J7QvSDQv9C+0LTQs9C+0YLQvtCy0LjQuyDQstC+0L/RgNC+0YHRiy4g0J7RgtCy0LXRh9Cw0Lkg0LPQvtC70L7RgdC+0LwsINC60LDQuiDQsdGD0LTRgtC+INGA0LDRgdGB0LrQsNC30YvQstCw0LXRiNGMINC80L3QtSDQt9CwINGB0YLQvtC70L7QvDog0YHQstC+0LjQvNC4INGB0LvQvtCy0LDQvNC4LCDQsdC10Lcg0L/QvtC00LPQvtGC0L7QstC60LgsINC80L7QttC90L4g0LTQu9C40L3QvdC+LiDQn9C+0YLQvtC8INCx0YPQtNC10YIg0LLRgtC+0YDQvtC5LCDQutC+0YDQvtGC0LrQuNC5INC60YDRg9CzINGD0YLQvtGH0L3QtdC90LjQuS4iLCJmcm9tX2NsYXVkZSI6ItCf0YDQuNCy0LXRgiwg0KTRkdC00L7RgC4g0K8gQ2xhdWRlLCDQmNCYLdC/0L7QvNC+0YnQvdC40Log0JDQu9C10LrRgdCw0L3QtNGA0LAuINCe0L0g0YDQsNGB0YHQutCw0LfQsNC7INC80L3QtSDQv9GA0L4gwqvQoNC10LfQvtC90LDQvdGB0YvCuzog0YjQvtGDINC90LAg0YHRgtGL0LrQtSDQvdCw0YPQutC4INC4INC80YPQt9GL0LrQuCwg0L/QvtGB0LvQtSDQutC+0YLQvtGA0L7Qs9C+INGH0LXQu9C+0LLQtdC6INGH0YPQstGB0YLQstGD0LXRgiDRgdC10LHRjyDQvtGH0LXQvdGMINC80LDQu9C10L3RjNC60LjQvCDQuCDQsiDRgtC+INC20LUg0LLRgNC10LzRjyDRh9Cw0YHRgtGM0Y4g0YfQtdCz0L4t0YLQviDQsdC+0LvRjNGI0L7Qs9C+LCDQuCDQtNCy0LjQttC10L3QuNC1LCDQutC+0YLQvtGA0L7QtSDQv9GA0L7QtNC+0LvQttCw0LXRgtGB0Y8g0LzQtdC20LTRgyDRiNC+0YMuINCvINC30LDQtNCw0LwgMTYg0LLQvtC/0YDQvtGB0L7Qsi4g0J7RgtCy0LXRh9Cw0Lkg0L3QsCDQutCw0LbQtNGL0Lkg0LPQvtC70L7RgdC+0LwsINGB0LrQvtC70YzQutC+INGF0L7Rh9C10YjRjC4g0JLQvtC/0YDQvtGBINC80L7QttC90L4g0L/RgNC+0YHQu9GD0YjQsNGC0YwsINC/0YDQvtC/0YPRgdGC0LjRgtGMLCDQsCDQvtGC0LLQtdGCINC/0LXRgNC10LfQsNC/0LjRgdCw0YLRjCDQuNC70Lgg0LTQvtC/0L7Qu9C90LjRgtGMLiIsImhvd3RvIjpbItCX0LDQudC80ZHRgiDQvNC40L3Rg9GCIDIw4oCTMzAuINCc0L7QttC90L4g0YfQsNGB0YLRj9C80Lg6INC30LDQv9C40YHQuCDRhdGA0LDQvdGP0YLRgdGPINCyINGN0YLQvtC8INGC0LXQu9C10YTQvtC90LUsINC/0L7QutCwINGC0Ysg0YHQsNC8INC40YUg0L3QtSDQvtGC0L/RgNCw0LLQuNGI0YwuIiwi0J7RgtC60YDQvtC5INGB0YLRgNCw0L3QuNGG0YMg0LIgU2FmYXJpLCDQsCDQvdC1INCy0L3Rg9GC0YDQuCBUZWxlZ3JhbTog0YLQsNC6INC80LjQutGA0L7RhNC+0L0g0YDQsNCx0L7RgtCw0LXRgiDQvdCw0LTRkdC20L3QtdC1INC4INC90LjRh9C10LPQviDQvdC1INC/0L7RgtC10YDRj9C10YLRgdGPLiIsItCSINC60L7QvdGG0LUg0L7QtNC90LAg0LrQvdC+0L/QutCwIMKr0J7RgtC/0YDQsNCy0LjRgtGMINCQ0LvQtdC60YHQsNC90LTRgNGDwrsuINCe0YLQutGA0L7QtdGC0YHRjyDQvNC10L3RjiDRgtC10LvQtdGE0L7QvdCwLCDQstGL0LHQuNGA0LDQtdGI0YwgVGVsZWdyYW0g0LjQu9C4IFdoYXRzQXBwINC4INC10LPQviDRh9Cw0YIuIl0sInF1ZXN0aW9ucyI6W3siaWQiOiJvcmlnaW4iLCJsYWJlbCI6ItCd0LDRh9Cw0LvQviIsInRleHQiOiLQoSDRh9C10LPQviDQstGB0ZEg0L3QsNGH0LDQu9C+0YHRjD8g0JLRgdC/0L7QvNC90Lgg0LzQvtC80LXQvdGCLCDQutC+0LPQtNCwINGC0Ysg0YHQsNC8INCy0L/QtdGA0LLRi9C1INC/0L7Rh9GD0LLRgdGC0LLQvtCy0LDQuyDRgtC+LCDRh9GC0L4g0YXQvtGH0LXRiNGMINC00LDRgtGMINC30YDQuNGC0LXQu9GOIMKr0KDQtdC30L7QvdCw0L3RgdC+0LLCuy4g0JPQtNC1INGC0Ysg0LHRi9C7LCDRh9GC0L4g0YPQstC40LTQtdC7INC40LvQuCDRg9GB0LvRi9GI0LDQuywg0YfRgtC+INGB0LvRg9GH0LjQu9C+0YHRjCDQstC90YPRgtGA0Lg/IiwiaGludCI6ItCn0LXQvCDQv9C+0LTRgNC+0LHQvdC10LUsINGC0LXQvCDQu9GD0YfRiNC1OiDQvNC10YHRgtC+LCDQstGA0LXQvNGPLCDQu9GO0LTQuCwg0LfQstGD0LrQuC4g0JjQtyDRgtCw0LrQuNGFINC40YHRgtC+0YDQuNC5INC/0L7RgtC+0Lwg0YHQvtCx0LjRgNCw0LXRgtGB0Y8g0YHRhtC10L3QsNGA0LjQuS4ifSx7ImlkIjoicGhyYXNlIiwibGFiZWwiOiLQntC00L3QsCDRhNGA0LDQt9CwIiwidGV4dCI6ItCn0LXQu9C+0LLQtdC6INCy0YvRiNC10Lsg0L/QvtGB0LvQtSDRiNC+0YMg0Lgg0LfQstC+0L3QuNGCINC00YDRg9Cz0YMuINCa0LDQutGD0Y4g0YTRgNCw0LfRgyDRgtGLINGF0L7RgtC10Lsg0LHRiyDQvtGCINC90LXQs9C+INGD0YHQu9GL0YjQsNGC0Yw/INCQINC60LDQutGD0Y4g0L3QtSDRhdC+0YLQtdC7INCx0Ysg0L3QuCDQsiDQutC+0LXQvCDRgdC70YPRh9Cw0LU/IiwiaGludCI6ItCc0L7QttC90L4g0L3QtdGB0LrQvtC70YzQutC+INCy0LDRgNC40LDQvdGC0L7Qsi4g0JLRgtC+0YDQsNGPINC/0L7Qu9C+0LLQuNC90LAg0LLQvtC/0YDQvtGB0LAg0YLQsNC6INC20LUg0LLQsNC20L3QsCwg0LrQsNC6INC/0LXRgNCy0LDRjy4ifSx7ImlkIjoid2Fsa3Rocm91Z2giLCJsYWJlbCI6ItCo0L7RgyDQvtGCINCy0YXQvtC00LAg0LTQviDQstGL0YXQvtC00LAiLCJ0ZXh0Ijoi0J/RgNC+0LLQtdC00Lgg0LzQtdC90Y8g0YfQtdGA0LXQtyDRiNC+0YMuINCX0YDQuNGC0LXQu9GMINCy0YXQvtC00LjRgiDQsiDQt9Cw0Ls6INGH0YLQviDQvtC9INCy0LjQtNC40YIg0Lgg0YHQu9GL0YjQuNGCPyDQp9GC0L4g0L/RgNC+0LjRgdGF0L7QtNC40YIg0LIg0L3QsNGH0LDQu9C1LCDQsiDRgdC10YDQtdC00LjQvdC1LCDQsiDRgdCw0LzQvtC5INGB0LjQu9GM0L3QvtC5INGC0L7Rh9C60LUg0Lgg0LIg0YTQuNC90LDQu9C1PyDQodC60L7Qu9GM0LrQviDQstGB0ZEg0Y3RgtC+INC00LvQuNGC0YHRjz8iLCJoaW50Ijoi0JrQsNGA0YLQuNC90LrQsCDQvNC+0LbQtdGCINCx0YvRgtGMINC90LXQv9C+0LvQvdC+0LkuINCg0LDRgdGB0LrQsNC30YvQstCw0Lkg0YLQviwg0YfRgtC+INGD0LbQtSDQstC40LTQuNGI0YwsINC/0YDQvtC/0YPRgdC60Lgg0LfQsNC/0L7Qu9C90LjQvCDQstC80LXRgdGC0LUuIn0seyJpZCI6InNjaWVuY2UiLCJsYWJlbCI6ItCd0LDRg9C60LAiLCJ0ZXh0Ijoi0JrQsNC60LjQtSDQvdCw0YPRh9C90YvQtSDRhNCw0LrRgtGLINC40LvQuCDRj9Cy0LvQtdC90LjRjyDQv9C+0YDQsNC20LDRjtGCINC70LjRh9C90L4g0YLQtdCx0Y8/INCd0LDQt9C+0LLQuCDRgtGA0Lgt0L/Rj9GC0YwsINCx0LXQtyDQutC+0YLQvtGA0YvRhSDRiNC+0YMg0L3QtSDQvtCx0L7QudC00ZHRgtGB0Y8sINC4INC+0LHRitGP0YHQvdC4LCDQv9C+0YfQtdC80YMg0LjQvNC10L3QvdC+INC+0L3QuC4iLCJoaW50Ijoi0JzQsNGB0YjRgtCw0LHRiyDQv9C70LDQvdC10YIg0Lgg0LfQstGR0LfQtCwg0LfQstGD0Log0YfRkdGA0L3QvtC5INC00YvRgNGLLCDRgdCy0LXRgtC70Y/Rh9C60LgsINC60L7RgtC+0YDRi9C1INC80LjQs9Cw0Y7RgiDQsiDRg9C90LjRgdC+0L0sINGH0YLQviDRg9Cz0L7QtNC90L4sINC+0YIg0YfQtdCz0L4g0YMg0YLQtdCx0Y8g0LzRg9GA0LDRiNC60LguIn0seyJpZCI6InJlc29uYW5jZSIsImxhYmVsIjoi0KDQtdC30L7QvdCw0L3RgSIsInRleHQiOiLQp9GC0L4g0LTQu9GPINGC0LXQsdGPINC30L3QsNGH0LjRgiDRgdC70L7QstC+IMKr0YDQtdC30L7QvdCw0L3RgcK7PyDQmtC+0LPQtNCwINCyINC20LjQt9C90Lgg0YLRiyDQtdCz0L4g0YfRg9Cy0YHRgtCy0L7QstCw0Ls6INGBINGH0LXQu9C+0LLQtdC60L7QvCwg0YEg0LzRg9C30YvQutC+0LksINGBINC80LXRgdGC0L7QvCwg0YEg0LfQsNC70L7QvD8iLCJoaW50Ijoi0JfQtNC10YHRjCDQvdGD0LbQvdGLINGC0LLQvtC4INGB0LvRg9GH0LDQuCwg0L7Qv9GA0LXQtNC10LvQtdC90LjQtSDQuNC3INGD0YfQtdCx0L3QuNC60LAg0L3QtSDQvdGD0LbQvdC+LiJ9LHsiaWQiOiJib3VuZGFyeSIsImxhYmVsIjoi0KTQsNC60YIg0Lgg0LzQtdGC0LDRhNC+0YDQsCIsInRleHQiOiLQk9C00LUg0LIgwqvQoNC10LfQvtC90LDQvdGB0LDRhcK7INC/0YDQvtGF0L7QtNC40YIg0LPRgNCw0L3QuNGG0LAg0LzQtdC20LTRgyDQvdCw0YPQutC+0Lkg0Lgg0LLQtdGA0L7QuT8g0KfRgtC+INC30YDQuNGC0LXQu9GMINC00L7Qu9C20LXQvSDRg9GB0LvRi9GI0LDRgtGMINC60LDQuiDQv9GA0L7QstC10YDQtdC90L3Ri9C5INGE0LDQutGCLCDQsCDRh9GC0L4g0LrQsNC6INC80LXRgtCw0YTQvtGA0YMg0LjQu9C4INGC0LLQvtC5INC70LjRh9C90YvQuSDQstC30LPQu9GP0LQ/INCa0LDQuiDRgtGLINC+0YLQvdC+0YHQuNGI0YzRgdGPINC6INGB0LvQvtCy0LDQvCDCq9C00YPRiNCwwrssIMKr0LLQuNCx0YDQsNGG0LjQuMK7LCDCq9GN0L3QtdGA0LPQuNGPwrs/IiwiaGludCI6ItCj0YfRkdC90YvQtSDQuCDQttGD0YDQvdCw0LvQuNGB0YLRiyDQsdGL0YHRgtGA0L4g0L7RgtCy0L7RgNCw0YfQuNCy0LDRjtGC0YHRjyDQvtGCINC/0YDQvtC10LrRgtC+0LIsINCz0LTQtSDRhNCw0LrRgiDRgdC80LXRiNCw0L0g0YEg0Y3Qt9C+0YLQtdGA0LjQutC+0LkuINCf0L7RjdGC0L7QvNGDINGF0L7Rh9GDINC/0L7QvdGP0YLRjCDRgtCy0L7RjiDQv9C+0LfQuNGG0LjRjiDQt9Cw0YDQsNC90LXQtS4ifSx7ImlkIjoidmlld2VyIiwibGFiZWwiOiLQl9GA0LjRgtC10LvRjCIsInRleHQiOiLQntC/0LjRiNC4INC+0LTQvdC+0LPQviDQutC+0L3QutGA0LXRgtC90L7Qs9C+INGH0LXQu9C+0LLQtdC60LAg0LIg0LfQsNC70LUuINCh0LrQvtC70YzQutC+INC10LzRgyDQu9C10YIsINCz0LTQtSDQttC40LLRkdGCLCDRh9C10Lwg0LfQsNC90Y/Rgiwg0YfRgtC+INC10LPQviDRgtGA0LXQstC+0LbQuNGCPyDQn9C+0YfQtdC80YMg0L7QvSDQutGD0L/QuNC7INCx0LjQu9C10YIg0LjQvNC10L3QvdC+INC90LAg0Y3RgtC+INGI0L7Rgz8iLCJoaW50Ijoi0JzQvtC20L3QviDQvtC/0LjRgdCw0YLRjCDRgNC10LDQu9GM0L3QvtCz0L4g0LfQvdCw0LrQvtC80L7Qs9C+LiDQntC00LjQvSDQttC40LLQvtC5INC/0L7RgNGC0YDQtdGCINC/0L7Qu9C10LfQvdC10LUsINGH0LXQvCDCq9Cy0YHQtSDQvtGCIDE4INC00L4gNjDCuy4ifSx7ImlkIjoiYWkiLCJsYWJlbCI6ItCY0Jgg0Lgg0YHQvNGL0YHQuyIsInRleHQiOiLQldGB0YLRjCDQvNGL0YHQu9GMLCDRh9GC0L4gwqvQoNC10LfQvtC90LDQvdGB0YvCuyDQv9C+0LzQvtCz0YPRgiDQu9GO0LTRj9C8INC90LDQudGC0Lgg0YHQvNGL0YHQuywg0LrQvtCz0LTQsCDQmNCYINGB0LjQu9GM0L3QviDQv9C+0LzQtdC90Y/QtdGCINC20LjQt9C90YwuINCn0YLQviwg0L/Qvi3RgtCy0L7QtdC80YMsINC70Y7QtNC4INC/0L7RgtC10YDRj9GO0YIg0LjQu9C4INCx0L7Rj9GC0YHRjyDQv9C+0YLQtdGA0Y/RgtGMPyDQmCDRh9GC0L4g0YjQvtGDINC00LDRgdGCINC40Lwg0LLQt9Cw0LzQtdC9PyIsImhpbnQiOiLQmtC+0L3QutGA0LXRgtC90YvQtSDRgdC40YLRg9Cw0YbQuNC4INC70YPRh9GI0LUg0L7QsdGJ0LjRhSDRgdC70L7Qsjog0YDQsNCx0L7RgtCwLCDQvtCx0YnQtdC90LjQtSwg0LTQtdGC0LgsINCy0LXRgNCwINCyINGB0LXQsdGPLiJ9LHsiaWQiOiJtb3ZlbWVudCIsImxhYmVsIjoi0JzQtdC20LTRgyDRiNC+0YMiLCJ0ZXh0Ijoi0KfRgtC+INC/0YDQvtC40YHRhdC+0LTQuNGCINC/0L7RgdC70LUg0YjQvtGDOiDRh9C10YDQtdC3INC90LXQtNC10LvRjiwg0YfQtdGA0LXQtyDQvNC10YHRj9GGLCDRh9C10YDQtdC3INCz0L7QtD8g0JrQsNC6IMKr0KDQtdC30L7QvdCw0L3RgdGLwrsg0LLRi9Cz0LvRj9C00Y/RgiDQsiDQvtCx0YvRh9C90YvQuSDQstGC0L7RgNC90LjQuiwg0LrQvtCz0LTQsCDQutC+0L3RhtC10YDRgtCwINC90LXRgj8g0KfRgtC+INGH0LXQu9C+0LLQtdC6INGH0LjRgtCw0LXRgiwg0YHQu9GD0YjQsNC10YIsINC00LXQu9Cw0LXRgj8iLCJoaW50Ijoi0JvQtdC90YLQsCDRhdC+0YDQvtGI0LjRhSDQvdC+0LLQvtGB0YLQtdC5LCDQvNGD0LfRi9C60LDQvdGC0YssINCy0YHRgtGA0LXRh9C4INC40LvQuCDRh9GC0L4t0YLQviDRgdC+0LLRgdC10Lwg0LTRgNGD0LPQvtC1LiDQk9C+0LLQvtGA0LgsINGH0YLQviDQstC40LTQuNGI0YwuIn0seyJpZCI6Im11c2ljIiwibGFiZWwiOiLQnNGD0LfRi9C60LAg0Lgg0LDRgNGC0LjRgdGC0YsiLCJ0ZXh0Ijoi0JrQsNC60YPRjiDRgNC+0LvRjCDQsiDRiNC+0YMg0LjQs9GA0LDQtdGCINC80YPQt9GL0LrQsD8g0JrQsNC60LjRhSDQsNGA0YLQuNGB0YLQvtCyINGC0Ysg0LLQuNC00LjRiNGMINCyINGB0LXRgtC4IMKr0KDQtdC30L7QvdCw0L3RgdC+0LLCuzog0LjQvNC10L3QsCDQvNC10YfRgtGLINC4INGA0LXQsNC70YzQvdGL0LUg0LvRjtC00LgsINC60L7RgtC+0YDRi9GFINGC0Ysg0LfQvdCw0LXRiNGMPyDQmtCw0Log0LDRgNGC0LjRgdGCINC/0L7Qv9Cw0LTQsNC10YIg0LIg0YHQtdGC0Ywg0Lgg0YfRgtC+INC+0L0g0L7RgiDRjdGC0L7Qs9C+INC/0L7Qu9GD0YfQsNC10YI/IiwiaGludCI6ItCY0LzQtdC90LAg0LzQvtC20L3QviDQu9GO0LHRi9C1LCDQtNCw0LbQtSDQvdC10LTQvtGB0YLQuNC20LjQvNGL0LUuINCf0L4g0L3QuNC8INGB0YLQsNC90LXRgiDQv9C+0L3Rj9GC0L3Qviwg0LrQsNC6INGN0YLQviDQt9Cy0YPRh9C40YIuIn0seyJpZCI6InJlZnMiLCJsYWJlbCI6ItCd0LAg0YfRgtC+INC/0L7RhdC+0LbQtSIsInRleHQiOiLQmtCw0LrQuNC1INGI0L7Rgywg0YTQuNC70YzQvNGLLCDQutC+0L3RhtC10YDRgtGLLCDQutC90LjQs9C4INC40LvQuCDQstC40LTQtdC+INCx0LvQuNC20LUg0LLRgdC10LPQviDQuiDRgtC+0LzRgywg0YfRgtC+INGC0Ysg0LfQsNC00YPQvNCw0Ls/INCn0YLQviDQsiDQvdC40YUg0YHQtNC10LvQsNC90L4g0L/RgNCw0LLQuNC70YzQvdC+LCDQsCDRh9C10LPQviDQvdC1INGF0LLQsNGC0LDQtdGCPyIsImhpbnQiOiLQldGB0LvQuCDRh9GC0L4t0YLQviDQstC40LTQtdC7INCy0LbQuNCy0YPRjiwg0YDQsNGB0YHQutCw0LbQuCwg0YfRgtC+INGH0YPQstGB0YLQstC+0LLQsNC7INCyINC30LDQu9C1LiJ9LHsiaWQiOiJtb25leSIsImxhYmVsIjoi0JTQtdC90YzQs9C4IiwidGV4dCI6ItCa0LDQuiDCq9Cg0LXQt9C+0L3QsNC90YHRi8K7INC20LjQstGD0YIg0YTQuNC90LDQvdGB0L7QstC+PyDQl9CwINGH0YLQviDQt9GA0LjRgtC10LvRjCDQv9C70LDRgtC40YIsINCwINGH0YLQviDQsdC10YHQv9C70LDRgtC90L4g0L3QsNCy0YHQtdCz0LTQsD8g0JrRgtC+INC10YnRkSDQvNC+0LbQtdGCINC00LDRgtGMINC00LXQvdC10LM/INCT0L7RgtC+0LIg0LvQuCDRgtGLINCy0LvQvtC20LjRgtGMINGB0LLQvtC4LCDRgdC60L7Qu9GM0LrQviDQuCDQvdCwINC60LDQutC+0Lkg0YHRgNC+0Lo/IiwiaGludCI6ItCh0L/RgNCw0YjQuNCy0LDRjiDQv9GA0Y/QvNC+OiDQvtGCINGN0YLQvtCz0L4g0L7RgtCy0LXRgtCwINC30LDQstC40YHQuNGCINC/0LvQsNC9INC/0LXRgNCy0L7Qs9C+INCz0L7QtNCwLiDQn9GA0LjQvNC10YDQvdGL0LUg0YbQuNGE0YDRiyDQv9C+0LTQvtC50LTRg9GCLiJ9LHsiaWQiOiJyZWRsaW5lcyIsImxhYmVsIjoi0JrRgNCw0YHQvdGL0LUg0LvQuNC90LjQuCIsInRleHQiOiLQp9GC0L4g0L3QuNC60L7Qs9C00LAg0L3QtSDQtNC+0LvQttC90L4g0YHQu9GD0YfQuNGC0YzRgdGPINGBIMKr0KDQtdC30L7QvdCw0L3RgdCw0LzQuMK7PyDQp9C10LPQviDRgtGLINCx0L7QuNGI0YzRgdGPLCDQutC+0LPQtNCwINC/0YDQtdC00YHRgtCw0LLQu9GP0LXRiNGMLCDQstC+INGH0YLQviDRjdGC0L4g0LzQvtC20LXRgiDQv9GA0LXQstGA0LDRgtC40YLRjNGB0Y8/IiwiaGludCI6ItCd0LDQv9GA0LjQvNC10YA6INGB0LXQutGC0LAsINC60YPQu9GM0YIg0LvQuNGH0L3QvtGB0YLQuCwg0L/RgNC+0LTQsNC20LAgwqvQv9GA0L7RgdCy0LXRgtC70LXQvdC40Y/Cuywg0YDQtdC60LvQsNC80LAuINCd0YPQttC10L0g0YLQstC+0Lkg0YHQv9C40YHQvtC6LiJ9LHsiaWQiOiJ5b3UiLCJsYWJlbCI6ItCi0Ysg0Lgg0YLQstC+0Lgg0YDQtdGB0YPRgNGB0YsiLCJ0ZXh0Ijoi0J/QvtGH0LXQvNGDINGN0YLQuNC8INC30LDQvdC40LzQsNC10YjRjNGB0Y8g0LjQvNC10L3QvdC+INGC0Ys/INCn0YLQviDRgyDRgtC10LHRjyDRg9C20LUg0LXRgdGC0Yw6INC+0L/Ri9GCLCDQu9GO0LTQuCwg0YHQstGP0LfQuCwg0L/Qu9C+0YnQsNC00LrQuCwg0LTQtdC90YzQs9C4PyDQodC60L7Qu9GM0LrQviDRh9Cw0YHQvtCyINCyINC90LXQtNC10LvRjiDRgtGLINCz0L7RgtC+0LIg0L7RgtC00LDQstCw0YLRjCDQv9GA0L7QtdC60YLRgyDQsiAyMDI3INCz0L7QtNGDPyIsImhpbnQiOiLQp9C10YHRgtC90LDRjyDQutCw0YDRgtC40L3QsCDQvdGD0LbQvdCwLCDRh9GC0L7QsdGLINC/0LvQsNC9INC+0L/QuNGA0LDQu9GB0Y8g0L3QsCDRgtC+LCDRh9GC0L4g0LXRgdGC0Ywg0L3QsCDRgdCw0LzQvtC8INC00LXQu9C1LiJ9LHsiaWQiOiJ0ZXN0IiwibGFiZWwiOiLQmtCw0Log0L/QvtC50LzRkdC8LCDRh9GC0L4g0LLRi9GI0LvQviIsInRleHQiOiLQmtCw0Log0YfQtdGA0LXQtyDQs9C+0LQg0LzRiyDQv9C+0LnQvNGR0LwsINGH0YLQviDQv9C+0LvRg9GH0LjQu9C+0YHRjD8g0Jgg0YfRgtC+INC00L7Qu9C20L3QviDQv9GA0L7QuNC30L7QudGC0Lgg0LjQu9C4INC90LUg0L/RgNC+0LjQt9C+0LnRgtC4LCDRh9GC0L7QsdGLINC80Ysg0YfQtdGB0YLQvdC+INGB0LrQsNC30LDQu9C4INGB0LXQsdC1OiDRgtCw0Log0L3QtSDRgNCw0LHQvtGC0LDQtdGCLCDQvNC10L3Rj9C10Lwg0L/QvtC00YXQvtC0INC40LvQuCDQvtGB0YLQsNC90LDQstC70LjQstCw0LXQvNGB0Y8/IiwiaGludCI6ItCb0YPRh9GI0LUg0YEg0YbQuNGE0YDQsNC80Lgg0Lgg0LTQsNGC0L7QuTog0YHQutC+0LvRjNC60L4g0LfRgNC40YLQtdC70LXQuSwg0LPQtNC1LCDQuiDQutCw0LrQvtC80YMg0YHRgNC+0LrRgy4ifSx7ImlkIjoibmFtZSIsImxhYmVsIjoi0J3QsNC30LLQsNC90LjQtSDQuCDQstGB0ZEg0L7RgdGC0LDQu9GM0L3QvtC1IiwidGV4dCI6ItCa0LDQuiDRgtC10LHQtSDQvdCw0LfQstCw0L3QuNC1IMKr0KDQtdC30L7QvdCw0L3RgdGLwrssINC/0L4t0LDQvdCz0LvQuNC50YHQutC4IFJlc29uYW5jZXM/INCR0YvQu9C4INC00YDRg9Cz0LjQtSDQstCw0YDQuNCw0L3RgtGLPyDQmCDQv9C+0YHQu9C10LTQvdC10LU6INGH0YLQviDQstCw0LbQvdC+0LPQviDRjyDQvdC1INGB0L/RgNC+0YHQuNC7PyIsImhpbnQiOiLQn9C+0YHQu9C10LTQvdC40Lkg0LLQvtC/0YDQvtGBLCDQvNC+0LbQvdC+INCz0L7QstC+0YDQuNGC0Ywg0YHQutC+0LvRjNC60L4g0YXQvtGH0LXRgtGB0Y8uIn1dfX0=";
+const BUILD = "2026-12-12 01:36";
+
+/* PURE-START — чистые функции без DOM; их проверяет tests/test_pure.js */
+function decodeRounds(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function fmtDur(sec){
+  sec = Math.max(0, Math.round(sec || 0));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ":" + String(s).padStart(2, "0");
+}
+function pad2(n){ return String(n).padStart(2, "0"); }
+/* Расширение файла по типу записи. Для webm берём .weba: так Chrome на Android разрешает отправку через меню «Поделиться». */
+function extFor(mime){
+  mime = (mime || "").toLowerCase();
+  if (mime.includes("mp4") || mime.includes("aac") || mime.includes("m4a")) return "m4a";
+  if (mime.includes("webm")) return "weba";
+  if (mime.includes("ogg")) return "ogg";
+  if (mime.includes("wav")) return "wav";
+  return "audio";
+}
+function baseMime(mime){ return (mime || "audio/mp4").split(";")[0].trim(); }
+function takeFileName(prefix, qIndex, qid, takeNo, mime){
+  return prefix + "_Q" + pad2(qIndex + 1) + "_" + qid + "_" + takeNo + "." + extFor(mime);
+}
+/* Текстовая сводка интервью: вопросы, имена аудиофайлов, длительности и записки текстом. */
+function buildSummary(round, takesByQ, notes, meta){
+  const lines = [];
+  lines.push("Резонансы — интервью с Фёдором. " + round.title);
+  lines.push("Собрано: " + meta.when);
+  lines.push("Устройство: " + meta.device);
+  let total = 0, count = 0;
+  round.questions.forEach(q => (takesByQ[q.id] || []).forEach(t => { total += t.dur || 0; count++; }));
+  lines.push("Аудиозаписей: " + count + ", общая длина " + fmtDur(total));
+  lines.push("Версия страницы: " + meta.build);
+  lines.push("");
+  round.questions.forEach((q, i) => {
+    lines.push((i + 1) + ". " + q.label);
+    lines.push("Вопрос: " + q.text);
+    const ts = takesByQ[q.id] || [];
+    if (ts.length) ts.forEach((t, k) => lines.push("Аудио: " + takeFileName(round.file_prefix, i, q.id, k + 1, t.mime) + " (" + fmtDur(t.dur) + ")"));
+    else lines.push("Аудио: нет");
+    const note = (notes[q.id] || "").trim();
+    if (note) lines.push("Текстом: " + note);
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+/* ZIP без сжатия (аудио уже сжато). Возвращает массив кусков для new Blob(...). */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(u8){
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function dosDateTime(d){
+  return {
+    time: (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2),
+    date: (Math.max(0, d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+  };
+}
+function makeZipParts(entries){
+  const enc = new TextEncoder();
+  const local = [], central = [];
+  let offset = 0;
+  for (const e of entries){
+    const name = enc.encode(e.name), data = e.data, crc = crc32(data), size = data.length;
+    const dt = dosDateTime(e.date || new Date());
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, dt.time, true); lh.setUint16(12, dt.date, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    local.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dt.time, true);
+    ch.setUint16(14, dt.date, true); ch.setUint32(16, crc, true); ch.setUint32(20, size, true);
+    ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint16(30, 0, true);
+    ch.setUint16(32, 0, true); ch.setUint16(34, 0, true); ch.setUint16(36, 0, true);
+    ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(4, 0, true); end.setUint16(6, 0, true);
+  end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true); end.setUint16(20, 0, true);
+  return local.concat(central, [new Uint8Array(end.buffer)]);
+}
+/* PURE-END */
+
+/* ---------- Данные и хранилище ---------- */
+const ROUNDS = decodeRounds(ROUNDS_B64);
+const params = new URLSearchParams(location.search);
+const RID = ROUNDS[params.get("r")] ? params.get("r") : Object.keys(ROUNDS)[0];
+const ROUND = ROUNDS[RID];
+const QN = ROUND.questions.length;
+const POS_KEY = "vi_pos_" + RID;
+
+/* IndexedDB: аудио храним как ArrayBuffer (Blob в IndexedDB на старых iOS ломался). */
+const idb = (() => {
+  let dbp = null;
+  function open(){
+    if (dbp) return dbp;
+    dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("voice-interview", 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains("takes")) db.createObjectStore("takes", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("notes")) db.createObjectStore("notes", { keyPath: "k" });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  function tx(store, mode, fn){
+    return open().then(db => new Promise((res, rej) => {
+      const t = db.transaction(store, mode), s = t.objectStore(store);
+      const out = fn(s);
+      t.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined);
+      t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    }));
+  }
+  return {
+    put: (store, v) => tx(store, "readwrite", s => s.put(v)),
+    del: (store, k) => tx(store, "readwrite", s => s.delete(k)),
+    all: (store) => tx(store, "readonly", s => s.getAll())
+  };
+})();
+
+const state = {
+  screen: "intro",      // intro | q | final
+  qi: 0,
+  takes: {},            // qid -> [{id, buf, mime, dur, ts}]
+  notes: {},            // qid -> text
+  storageOk: true,
+  recording: false,
+  micError: null
+};
+
+async function loadAll(){
+  try {
+    const takes = await idb.all("takes");
+    const notes = await idb.all("notes");
+    state.takes = {};
+    takes.filter(t => t.round === RID).sort((a, b) => a.ts - b.ts).forEach(t => {
+      (state.takes[t.qid] = state.takes[t.qid] || []).push(t);
+    });
+    state.notes = {};
+    notes.filter(n => n.round === RID).forEach(n => { state.notes[n.qid] = n.text; });
+  } catch (e) {
+    console.error("Хранилище недоступно", e);
+    state.storageOk = false;
+  }
+}
+function answered(qid){ return (state.takes[qid] || []).length > 0 || (state.notes[qid] || "").trim().length > 0; }
+function answeredCount(){ return ROUND.questions.filter(q => answered(q.id)).length; }
+function savePos(){ try { localStorage.setItem(POS_KEY, JSON.stringify({ screen: state.screen, qi: state.qi })); } catch (e) {} }
+function loadPos(){
+  try { const p = JSON.parse(localStorage.getItem(POS_KEY) || "null"); if (p && p.screen) { state.screen = p.screen; state.qi = Math.min(QN - 1, Math.max(0, p.qi | 0)); } } catch (e) {}
+}
+
+/* ---------- Разметка ---------- */
+const app = document.getElementById("app");
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    const v = attrs[k];
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on") && typeof v === "function") n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, "");
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+}
+function mount(...nodes){ app.replaceChildren(...nodes.flat().filter(x => x != null && x !== false)); }
+function go(screen, qi){
+  if (state.recording) return;
+  stopSpeaking();
+  state.screen = screen;
+  if (qi != null) state.qi = qi;
+  savePos();
+  render();
+  window.scrollTo(0, 0);
+}
+function topBar(){
+  const right = state.screen === "q" ? "Вопрос " + (state.qi + 1) + " из " + QN : ROUND.title;
+  return el("header", { class: "top" }, el("div", { class: "brand" }, "Резонансы · интервью"), el("div", { class: "count" }, right));
+}
+function dots(){
+  return el("div", { class: "dots", "aria-label": "Вопросы" },
+    ROUND.questions.map((q, i) => el("button", {
+      class: "dot" + (answered(q.id) ? " done" : "") + (state.screen === "q" && i === state.qi ? " cur" : ""),
+      title: (i + 1) + ". " + q.label, "aria-label": "Вопрос " + (i + 1),
+      onclick: () => go("q", i)
+    }, String(i + 1))));
+}
+
+function renderIntro(){
+  const any = answeredCount() > 0;
+  mount(
+    topBar(),
+    el("h1", null, "Голосовое интервью"),
+    el("div", { class: "card" }, el("div", { class: "who" }, "От Александра"), el("p", null, ROUND.from_alex)),
+    el("div", { class: "card" }, el("div", { class: "who" }, "От Claude, ИИ-помощника"), el("p", null, ROUND.from_claude)),
+    el("div", { class: "card" }, el("h2", null, "Как это устроено"), el("ul", { class: "how" }, ROUND.howto.map(t => el("li", null, t)))),
+    state.storageOk ? null : el("div", { class: "warn" }, "Браузер не даёт сохранять записи (возможно, включён частный режим). Открой страницу в обычной вкладке Safari, иначе ответы пропадут при закрытии."),
+    micCheckBlock(),
+    el("div", { class: "nav" }, el("button", { class: "btn primary full", onclick: () => go("q", any ? firstUnanswered() : 0) }, any ? "Продолжить с вопроса " + (firstUnanswered() + 1) : "Начать"))
+  );
+}
+function firstUnanswered(){ const i = ROUND.questions.findIndex(q => !answered(q.id)); return i < 0 ? QN - 1 : i; }
+
+function micCheckBlock(){
+  const box = el("div", { class: "card" });
+  const meter = el("div", { class: "meter" }, el("i"));
+  const msg = el("p", { class: "note" }, "Можно заранее проверить микрофон: скажи пару слов, полоска должна двигаться.");
+  const btn = el("button", { class: "btn small", onclick: async () => {
+    btn.disabled = true; msg.textContent = "Слушаю…";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stopMeter = startMeter(stream, lv => { meter.firstChild.style.width = Math.min(100, lv * 160) + "%"; });
+      setTimeout(() => { stopMeter(); stream.getTracks().forEach(t => t.stop()); meter.firstChild.style.width = "0"; msg.textContent = "Микрофон работает."; btn.disabled = false; }, 4000);
+    } catch (e) {
+      msg.replaceChildren(micErrorText(e)); btn.disabled = false;
+    }
+  } }, "Проверить микрофон");
+  box.append(el("h2", null, "Микрофон"), msg, meter, el("div", { class: "row", style: "margin-bottom:12px" }, btn));
+  if (!recSupported()) box.append(el("div", { class: "warn" }, "Этот браузер не умеет записывать звук. Открой ссылку в Safari (iPhone) или Chrome. Отвечать текстом можно и здесь."));
+  return box;
+}
+function micErrorText(e){
+  const name = e && e.name;
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Доступ к микрофону запрещён. В Safari нажми «аА» слева в адресной строке → «Настройки веб-сайта» → «Микрофон» → «Разрешить», потом обнови страницу.";
+  if (name === "NotFoundError") return "Микрофон не найден.";
+  return "Микрофон не включился (" + (name || e) + "). Попробуй открыть страницу в Safari.";
+}
+
+let objectUrls = [];
+function renderQuestion(){
+  const q = ROUND.questions[state.qi];
+  const takes = state.takes[q.id] || [];
+  const stage = el("div", { class: "stage" },
+    el("canvas", { id: "rings", "aria-hidden": "true" }),
+    el("button", { class: "rec" + (state.recording ? " on" : ""), id: "recBtn", onclick: toggleRec, disabled: !recSupported() },
+      el("span", { class: "ico" }), el("span", null, state.recording ? "Стоп" : (takes.length ? "Дополнить" : "Ответить"))),
+    el("div", { class: "timer", id: "timer" }, state.recording ? "0:00" : (takes.length ? "Записано: " + fmtDur(takes.reduce((s, t) => s + t.dur, 0)) : "Нажми и говори"))
+  );
+  // Старые ссылки на аудио освобождаем после смены экрана, иначе Safari ругается на отозванные адреса
+  const oldUrls = objectUrls; objectUrls = [];
+  setTimeout(() => oldUrls.forEach(u => URL.revokeObjectURL(u)), 1500);
+  const takeList = el("div", { class: "takes" }, takes.map((t, k) => {
+    const url = URL.createObjectURL(new Blob([t.buf], { type: baseMime(t.mime) }));
+    objectUrls.push(url);
+    return el("div", { class: "take" },
+      el("span", { class: "n" }, (k + 1) + " · " + fmtDur(t.dur)),
+      el("audio", { controls: true, preload: "metadata", src: url }),
+      el("button", { class: "del", title: "Удалить запись", "aria-label": "Удалить запись", onclick: async () => {
+        if (!confirm("Удалить запись " + (k + 1) + "?")) return;
+        await idb.del("takes", t.id);
+        state.takes[q.id] = takes.filter(x => x.id !== t.id);
+        render();
+      } }, "×"));
+  }));
+  const note = el("textarea", { placeholder: "Можно дописать или ответить текстом" });
+  note.value = state.notes[q.id] || "";
+  let noteTimer = null;
+  note.addEventListener("input", () => {
+    state.notes[q.id] = note.value;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => idb.put("notes", { k: RID + ":" + q.id, round: RID, qid: q.id, text: note.value }).then(() => refreshDots()).catch(console.error), 400);
+  });
+  const isLast = state.qi === QN - 1;
+  mount(
+    topBar(), dots(),
+    el("div", { class: "q-head" }, el("div", { class: "q-label" }, q.label),
+      ttsSupported() ? el("button", { class: "tts", id: "ttsBtn", onclick: () => speak(q.text) }, "▶ Прослушать") : null),
+    el("div", { class: "q-text" }, q.text),
+    el("p", { class: "q-hint" }, q.hint),
+    state.micError ? el("div", { class: "warn" }, state.micError) : null,
+    stage,
+    takeList,
+    el("details", (state.notes[q.id] || "").trim() ? { open: true } : null, el("summary", null, "Ответить или дописать текстом"), note),
+    el("div", { class: "nav static" }, el("div", { class: "row spread" },
+      el("button", { class: "btn ghost", onclick: () => state.qi > 0 ? go("q", state.qi - 1) : go("intro") }, "← Назад"),
+      el("button", { class: "btn primary", onclick: () => isLast ? go("final") : go("q", state.qi + 1) }, isLast ? "К отправке →" : (answered(q.id) ? "Дальше →" : "Пропустить →"))
+    ))
+  );
+  startRings();
+}
+function refreshDots(){
+  const d = app.querySelector(".dots");
+  if (d) d.replaceWith(dots());
+}
+
+/* ---------- Финальный экран: отправка ---------- */
+let prepared = null;
+async function prepareFiles(){
+  const takesByQ = {};
+  const files = [], entries = [];
+  const when = new Date();
+  ROUND.questions.forEach((q, i) => {
+    const ts = state.takes[q.id] || [];
+    takesByQ[q.id] = ts;
+    ts.forEach((t, k) => {
+      const name = takeFileName(ROUND.file_prefix, i, q.id, k + 1, t.mime);
+      files.push(new File([t.buf], name, { type: baseMime(t.mime) }));
+      entries.push({ name, data: new Uint8Array(t.buf), date: new Date(t.ts) });
+    });
+  });
+  const summary = buildSummary(ROUND, takesByQ, state.notes, {
+    when: when.toLocaleString("ru-RU"), device: navigator.userAgent.slice(0, 160), build: BUILD
+  });
+  const txtName = ROUND.file_prefix + "_otvety.txt";
+  files.unshift(new File([summary], txtName, { type: "text/plain" }));
+  entries.unshift({ name: txtName, data: new TextEncoder().encode(summary), date: when });
+  return { files, entries, summary };
+}
+function renderFinal(){
+  const n = answeredCount();
+  let total = 0, count = 0;
+  ROUND.questions.forEach(q => (state.takes[q.id] || []).forEach(t => { total += t.dur; count++; }));
+  const status = el("div", { class: "note" }, "Готовлю файлы…");
+  const sendBtn = el("button", { class: "btn primary full", disabled: true, onclick: () => shareNow(status) }, "Отправить Александру");
+  const zipBtn = el("button", { class: "btn full", disabled: true, onclick: () => downloadZip(status) }, "Скачать одним архивом");
+  mount(
+    topBar(), dots(),
+    el("h1", null, n === QN ? "Готово, спасибо!" : "Отправка"),
+    el("div", { class: "card" },
+      el("div", { class: "stat" }, n + " из " + QN),
+      el("p", { class: "muted" }, "вопросов с ответом · " + count + " " + plural(count, "запись", "записи", "записей") + " · " + fmtDur(total)),
+      n < QN ? el("p", { class: "note" }, "Без ответа: " + ROUND.questions.map((q, i) => answered(q.id) ? null : (i + 1)).filter(Boolean).join(", ") + ". Можно вернуться к ним по кружкам сверху или отправить как есть.") : null
+    ),
+    el("div", { class: "card" },
+      el("p", null, "Нажми кнопку, в меню выбери Telegram или WhatsApp и чат Александра. Уйдут аудиофайлы и текстовый файл со списком вопросов."),
+      el("div", { style: "margin:4px 0 12px" }, sendBtn), status,
+      el("details", null, el("summary", null, "Если кнопка не сработала"),
+        el("p", { class: "note" }, "Скачай архив: он попадёт в «Файлы» → «Загрузки». Потом отправь его Александру в мессенджере как файл."),
+        el("div", { style: "margin-bottom:12px" }, zipBtn))
+    ),
+    el("p", { class: "note" }, "Записи остаются в этом телефоне и после отправки. Если что-то дозапишешь, просто отправь ещё раз."),
+    el("div", { class: "nav static" }, el("button", { class: "btn ghost", onclick: () => go("q", QN - 1) }, "← К вопросам"))
+  );
+  prepared = null;
+  prepareFiles().then(p => {
+    prepared = p;
+    sendBtn.disabled = count === 0 && n === 0;
+    zipBtn.disabled = false;
+    const shareOk = navigator.canShare && navigator.canShare({ files: p.files });
+    status.textContent = shareOk ? "Файлов к отправке: " + p.files.length + "." : "Этот браузер не умеет отправлять файлы через меню. Используй архив ниже.";
+    if (!shareOk) sendBtn.textContent = "Отправить (откроется архив)";
+  }).catch(e => { console.error(e); status.textContent = "Не получилось собрать файлы: " + e; });
+}
+function plural(n, one, few, many){
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+/* navigator.share вызываем сразу из нажатия: файлы подготовлены заранее, иначе Safari отказывает. */
+function shareNow(status){
+  if (!prepared) return;
+  const data = { files: prepared.files };
+  if (navigator.canShare && navigator.canShare(data)){
+    navigator.share(data).then(() => {
+      status.replaceChildren(el("div", { class: "okbox" }, "Отправлено. Спасибо, Фёдор!"));
+    }).catch(e => {
+      if (e && e.name === "AbortError") { status.textContent = "Отправка отменена. Можно нажать ещё раз."; return; }
+      console.error(e);
+      status.replaceChildren(el("div", { class: "warn" }, "Меню отправки не открылось (" + (e && e.name || e) + "). Скачай архив ниже и отправь его как файл."));
+    });
+  } else {
+    downloadZip(status);
+  }
+}
+function downloadZip(status){
+  if (!prepared) return;
+  const blob = new Blob(makeZipParts(prepared.entries), { type: "application/zip" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: ROUND.file_prefix + ".zip" });
+  document.body.append(a); a.click(); a.remove();
+  status.replaceChildren(el("div", { class: "okbox" }, "Архив скачан (" + Math.round(blob.size / 1024) + " КБ). На iPhone он лежит в «Файлы» → «Загрузки». Отправь его Александру как файл."));
+}
+
+/* ---------- Запись голоса ---------- */
+function recSupported(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+/* Safari и все браузеры на iPhone пишут надёжнее в mp4 (AAC), остальные — в webm (Opus).
+   Chrome иногда говорит, что умеет mp4, но падает на старте, поэтому порядок зависит от движка,
+   а при ошибке старта пробуем следующий формат. */
+function isAppleWebKit(){
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
+    (/Safari/.test(ua) && !/Chrome|Chromium|Android|Edg|OPR|Firefox/.test(ua));
+}
+function mimeCandidates(){
+  const mp4 = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"], webm = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+  const order = isAppleWebKit() ? mp4.concat(webm) : webm.concat(mp4);
+  const ok = order.filter(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+  return ok.concat([""]); // "" = формат по умолчанию браузера
+}
+function startRecorder(stream){
+  let lastErr = null;
+  for (const m of mimeCandidates()){
+    let r;
+    try {
+      r = m ? new MediaRecorder(stream, { mimeType: m, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream);
+      r.start(1000);
+      return { rec: r, mime: r.mimeType || m || "audio/mp4" };
+    } catch (e) {
+      console.warn("Формат записи не завёлся:", m || "(по умолчанию)", e);
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("MediaRecorder не запускается");
+}
+let rec = null, recStream = null, recChunks = [], recT0 = 0, recTick = null, recStopMeter = null, wakeLock = null, level = 0;
+
+async function toggleRec(){
+  if (state.recording) { stopRec(); return; }
+  stopSpeaking();
+  state.micError = null;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    console.error(e);
+    state.micError = micErrorText(e);
+    render(); return;
+  }
+  const qid = ROUND.questions[state.qi].id;
+  recChunks = [];
+  let started;
+  try {
+    started = startRecorder(stream);
+  } catch (e) {
+    console.error(e);
+    stream.getTracks().forEach(t => t.stop());
+    state.micError = "Запись не запустилась (" + (e && e.name || e) + "). Попробуй Safari или Chrome, а пока можно ответить текстом.";
+    render(); return;
+  }
+  rec = started.rec; recStream = stream;
+  const mime = started.mime;
+  rec.ondataavailable = ev => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+  rec.onerror = ev => { console.error("Ошибка записи", ev.error || ev); state.micError = "Запись прервалась с ошибкой. То, что успело записаться, сохраню."; };
+  rec.onstop = () => finishRec(qid, mime);
+  recT0 = Date.now();
+  state.recording = true;
+  recStopMeter = startMeter(stream, lv => { level = lv; });
+  const btn = document.getElementById("recBtn");
+  if (btn){ btn.classList.add("on"); btn.lastChild.textContent = "Стоп"; }
+  recTick = setInterval(() => { const t = document.getElementById("timer"); if (t) t.textContent = "● " + fmtDur((Date.now() - recT0) / 1000); }, 250);
+  // Не даём экрану погаснуть во время ответа. Не ждём: в некоторых браузерах запрос висит.
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { if (state.recording) wakeLock = l; else l.release().catch(() => {}); }).catch(() => {});
+}
+function stopRec(){
+  if (!rec || rec.state === "inactive") return;
+  try { rec.stop(); } catch (e) { console.error(e); }
+}
+async function finishRec(qid, mime){
+  const dur = (Date.now() - recT0) / 1000;
+  clearInterval(recTick);
+  if (recStopMeter) recStopMeter(); recStopMeter = null; level = 0;
+  if (recStream) recStream.getTracks().forEach(t => t.stop()); recStream = null;
+  if (wakeLock) { try { await wakeLock.release(); } catch (e) {} wakeLock = null; }
+  state.recording = false;
+  const blob = new Blob(recChunks, { type: baseMime(mime) });
+  recChunks = [];
+  if (blob.size > 0 && dur >= 0.5){
+    const take = { id: RID + ":" + qid + ":" + Date.now(), round: RID, qid, buf: await blob.arrayBuffer(), mime: baseMime(mime), dur, ts: Date.now() };
+    try { await idb.put("takes", take); } catch (e) { console.error(e); state.micError = "Запись не сохранилась в памяти браузера: " + e; }
+    (state.takes[qid] = state.takes[qid] || []).push(take);
+  }
+  render();
+}
+/* Уровень громкости для колец вокруг кнопки. */
+function startMeter(stream, cb){
+  let ctx, raf, stopped = false;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    if (ctx.state === "suspended") ctx.resume();
+    const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
+    an.fftSize = 512; src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const loop = () => {
+      if (stopped) return;
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (let i = 0; i < buf.length; i++){ const v = (buf[i] - 128) / 128; sum += v * v; }
+      cb(Math.sqrt(sum / buf.length) * 2.2);
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  } catch (e) { console.warn("Индикатор звука недоступен", e); }
+  return () => { stopped = true; cancelAnimationFrame(raf); try { ctx && ctx.close(); } catch (e) {} };
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && state.recording) stopRec(); });
+window.addEventListener("pagehide", () => { if (state.recording) stopRec(); });
+
+/* ---------- Кольца: визуализация резонанса ---------- */
+let ringsRaf = null;
+function startRings(){
+  cancelAnimationFrame(ringsRaf);
+  const cv = document.getElementById("rings");
+  if (!cv) return;
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ctx = cv.getContext("2d");
+  let smooth = 0;
+  const draw = (t) => {
+    if (!document.body.contains(cv)) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    smooth += ((state.recording ? level : 0) - smooth) * 0.2;
+    const cx = w / 2, cy = h / 2 - 10, base = 62;
+    for (let i = 0; i < 5; i++){
+      const phase = reduce ? 0 : t / 900 + i * 0.9;
+      const amp = state.recording ? 6 + smooth * 70 : 3;
+      const r = base + i * 16 + Math.sin(phase) * amp * (1 - i * 0.1);
+      const alpha = (state.recording ? 0.55 : 0.25) * (1 - i / 7);
+      ctx.beginPath(); ctx.arc(cx, cy, Math.max(10, r), 0, Math.PI * 2);
+      ctx.strokeStyle = state.recording ? "rgba(255,140,120," + alpha + ")" : "rgba(242,196,109," + alpha + ")";
+      ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    if (!reduce || state.recording) ringsRaf = requestAnimationFrame(draw);
+  };
+  ringsRaf = requestAnimationFrame(draw);
+}
+
+/* ---------- Озвучка вопроса ---------- */
+function ttsSupported(){ return "speechSynthesis" in window; }
+function speak(text){
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ru-RU"; u.rate = 0.98;
+    const v = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { console.warn(e); }
+}
+function stopSpeaking(){ try { if (ttsSupported()) speechSynthesis.cancel(); } catch (e) {} }
+
+/* ---------- Запуск ---------- */
+function render(){
+  if (state.screen === "q") renderQuestion();
+  else if (state.screen === "final") renderFinal();
+  else renderIntro();
+}
+(async function init(){
+  loadPos();
+  await loadAll();
+  render();
+})();
+</script>
+</body>
+</html>
